@@ -1,0 +1,36 @@
+name: BotStation cloud bot
+
+# Makes one baby Short and posts it to YouTube through Buffer, three times a day,
+# on GitHub's computers - so it runs even when the PC is off.
+# Times are UTC: 17:20, 21:20 and 02:20 UTC = 9:20 AM, 1:20 PM and 6:20 PM Pacific (winter time).
+on:
+  schedule:
+    - cron: "20 17 * * *"
+    - cron: "20 21 * * *"
+    - cron: "20 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  make-and-post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-dejavu-core
+          pip install -q pillow numpy imageio-ffmpeg
+      - name: Make and post one video
+        env:
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
+        run: python botstation-cloud/bots/run_bot.py
+      - name: Show what the bot did
+        if: always()
+        run: cat botstation-cloud/bot_log.txt || true
